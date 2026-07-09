@@ -47,7 +47,6 @@ const MUTATIONS = [
   { name: "Gold", multiplier: 1.25, weight: 200 },
   { name: "Diamond", multiplier: 1.5, weight: 120 },
   { name: "Bloodrot", multiplier: 2, weight: 80 },
-  { name: "Celestial", multiplier: 4, weight: 50 },
   { name: "Candy", multiplier: 4, weight: 50 },
   { name: "Lava", multiplier: 6, weight: 30 },
   { name: "Galaxy", multiplier: 7, weight: 20 },
