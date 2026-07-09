@@ -1,35 +1,43 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { logger } from "./logger";
 
 const POST_INTERVAL_MS = 30_000;
 
-const PETS = [
-  { name: "Cerberus", emoji: "🐕‍🦺" },
-  { name: "Dragon Cannelloni", emoji: "🐉" },
-  { name: "Meowl", emoji: "🐱" },
-  { name: "Skibidi Toilet", emoji: "🚽" },
-  { name: "Venuspino", emoji: "🌱" },
-  { name: "Kraken", emoji: "🐙" },
-  { name: "Ketupat Bros", emoji: "🍚" },
-  { name: "La Casa Boo", emoji: "👻" },
-  { name: "Pancake and Syrup", emoji: "🥞" },
-  { name: "Los Hackers", emoji: "💻" },
-  { name: "Tralalero Tralala", emoji: "🦈" },
-  { name: "Chimpanzini Bananini", emoji: "🍌" },
-  { name: "Bombardiro Crocodilo", emoji: "🐊" },
-  { name: "Tung Tung Tung Sahur", emoji: "🥁" },
-  { name: "Ballerina Cappuccina", emoji: "☕" },
-  { name: "Boneca Ambalabu", emoji: "🪆" },
-  { name: "Brr Brr Patapim", emoji: "🌳" },
-  { name: "Girafa Celestre", emoji: "🦒" },
-];
+// After bundling, this module runs from dist/index.mjs, so assets copied
+// to the sibling `assets/` directory (see build.mjs) resolve one level up.
+const ASSETS_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../assets/brainrots",
+);
 
-const RARITIES: Array<{ name: string; weight: number }> = [
-  { name: "Normal", weight: 55 },
-  { name: "Gold", weight: 25 },
-  { name: "Rainbow", weight: 12 },
-  { name: "Radioactive", weight: 6 },
-  { name: "Secret", weight: 2 },
-];
+// Secret-tier brainrots from Steal a Brainrot, with their real in-game
+// income (visible in-game as "$/s") sourced from public game guides.
+const SECRET_BRAINROTS = [
+  { name: "Hydra Dragon Cannelloni", dps: 350_000_000, file: "hydra-dragon-cannelloni.webp" },
+  { name: "Headless Horseman", dps: 325_000_000, file: "headless-horseman.webp" },
+  { name: "Dragon Gingerini", dps: 300_000_000, file: "dragon-gingerini.webp" },
+  { name: "Dragon Cannelloni", dps: 250_000_000, file: "dragon-cannelloni.webp" },
+  { name: "La Supreme Combinasion", dps: 200_000_000, file: "la-supreme-combinasion.webp" },
+  { name: "Cerberus", dps: 175_000_000, file: "cerberus.webp" },
+  { name: "Popcuru and Fizzuru", dps: 170_000_000, file: "popcuru-and-fizzuru.webp" },
+  { name: "Capitano Moby", dps: 160_000_000, file: "capitano-moby.webp" },
+  { name: "Cooki and Milki", dps: 155_000_000, file: "cooki-and-milki.webp" },
+  { name: "Burguro and Fryuro", dps: 150_000_000, file: "burguro-and-fryuro.webp" },
+  { name: "Ketupat Bros", dps: 145_000_000, file: "ketupat-bros.webp" },
+  { name: "Reinito Sleighito", dps: 140_000_000, file: "reinito-sleighito.webp" },
+  { name: "La Secret Combinasion", dps: 125_000_000, file: "la-secret-combinasion.webp" },
+  { name: "Fragrama and Chocrama", dps: 100_000_000, file: "fragrama-and-chocrama.webp" },
+  { name: "La Casa Boo", dps: 100_000_000, file: "la-casa-boo.webp" },
+  { name: "Spooky and Pumpky", dps: 80_000_000, file: "spooky-and-pumpky.webp" },
+  { name: "Los Spaghettis", dps: 70_000_000, file: "los-spaghettis.webp" },
+  { name: "Spaghetti Tualetti", dps: 60_000_000, file: "spaghetti-tualetti.webp" },
+  { name: "Garama and Madundung", dps: 50_000_000, file: "garama-and-madundung.webp" },
+  { name: "Los Primos", dps: 31_000_000, file: "los-primos.webp" },
+] as const;
+
+type SecretBrainrot = (typeof SECRET_BRAINROTS)[number];
 
 function pickRandom<T>(items: readonly T[]): T {
   const item = items[Math.floor(Math.random() * items.length)];
@@ -39,73 +47,41 @@ function pickRandom<T>(items: readonly T[]): T {
   return item;
 }
 
-function pickRarity(): string {
-  const totalWeight = RARITIES.reduce((sum, r) => sum + r.weight, 0);
-  let roll = Math.random() * totalWeight;
-  for (const rarity of RARITIES) {
-    if (roll < rarity.weight) {
-      return rarity.name;
-    }
-    roll -= rarity.weight;
+function formatDollarsPerSecond(dps: number): string {
+  if (dps >= 1_000_000_000) {
+    return `$${(dps / 1_000_000_000).toFixed(2)}B/s`;
   }
-  return RARITIES[0]!.name;
+  return `$${(dps / 1_000_000).toFixed(0)}M/s`;
 }
 
-function formatMoneyPerSecond(): string {
-  const magnitudes = [
-    { suffix: "M", min: 50, max: 999 },
-    { suffix: "B", min: 1, max: 20 },
-  ];
-  const magnitude = pickRandom(magnitudes);
-  const value =
-    magnitude.min + Math.random() * (magnitude.max - magnitude.min);
-  const formatted =
-    magnitude.suffix === "B" ? value.toFixed(2) : Math.round(value).toString();
-  return `$${formatted}${magnitude.suffix}/s`;
-}
+async function postBrainrot(webhookUrl: string): Promise<void> {
+  const brainrot: SecretBrainrot = pickRandom(SECRET_BRAINROTS);
+  const imageBuffer = await readFile(path.join(ASSETS_DIR, brainrot.file));
 
-function buildEmbed() {
-  const pet = pickRandom(PETS);
-  const rarity = pickRarity();
-  const moneyPerSecond = formatMoneyPerSecond();
-
-  return {
+  const payloadJson = JSON.stringify({
     username: "Zenith",
     embeds: [
       {
         author: { name: "Zenith — 1 pet found" },
-        title: `${pet.emoji} ${pet.name}`,
-        description: `💰 ${moneyPerSecond} · 🚀 ${rarity}`,
-        color: rarityColor(rarity),
+        title: brainrot.name,
+        description: `💰 ${formatDollarsPerSecond(brainrot.dps)} · 🚀 Secret`,
+        color: 0xffd700,
+        image: { url: `attachment://${brainrot.file}` },
         footer: { text: "Zenith • .gg/zenithfinder" },
         timestamp: new Date().toISOString(),
       },
     ],
-  };
-}
-
-function rarityColor(rarity: string): number {
-  switch (rarity) {
-    case "Gold":
-      return 0xd4af37;
-    case "Rainbow":
-      return 0xff66cc;
-    case "Radioactive":
-      return 0x39ff14;
-    case "Secret":
-      return 0x1a1a1a;
-    default:
-      return 0x9a9a9a;
-  }
-}
-
-async function postBrainrot(webhookUrl: string): Promise<void> {
-  const payload = buildEmbed();
-  const response = await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
   });
+
+  const form = new FormData();
+  form.append("payload_json", payloadJson);
+  form.append(
+    "files[0]",
+    new Blob([imageBuffer], { type: "image/webp" }),
+    brainrot.file,
+  );
+
+  const response = await fetch(webhookUrl, { method: "POST", body: form });
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");
@@ -117,8 +93,8 @@ async function postBrainrot(webhookUrl: string): Promise<void> {
   }
 
   logger.info(
-    { pet: payload.embeds[0]?.title },
-    "Posted brainrot pet to Discord webhook",
+    { pet: brainrot.name, dps: brainrot.dps },
+    "Posted secret brainrot pet to Discord webhook",
   );
 }
 
@@ -132,18 +108,14 @@ export function startBrainrotPoster(): void {
     return;
   }
 
-  postBrainrot(webhookUrl).catch((err) =>
-    logger.error({ err }, "Error posting brainrot pet"),
-  );
-
-  setInterval(() => {
+  const run = () => {
     postBrainrot(webhookUrl).catch((err) =>
       logger.error({ err }, "Error posting brainrot pet"),
     );
-  }, POST_INTERVAL_MS);
+  };
 
-  logger.info(
-    { intervalMs: POST_INTERVAL_MS },
-    "Brainrot poster started",
-  );
+  run();
+  setInterval(run, POST_INTERVAL_MS);
+
+  logger.info({ intervalMs: POST_INTERVAL_MS }, "Brainrot poster started");
 }
