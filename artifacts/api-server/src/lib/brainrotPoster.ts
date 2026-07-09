@@ -39,6 +39,17 @@ const SECRET_BRAINROTS = [
 
 type SecretBrainrot = (typeof SECRET_BRAINROTS)[number];
 
+// Real, currently-obtainable mutations from Steal a Brainrot and their
+// exact income multipliers. Weight controls how often each shows up here,
+// roughly mirroring how rare each mutation is in-game (Rainbow is the
+// rarest, standard "no mutation" is the most common).
+const MUTATIONS = [
+  { name: "Normal", multiplier: 1, weight: 60 },
+  { name: "Gold", multiplier: 1.25, weight: 25 },
+  { name: "Diamond", multiplier: 1.5, weight: 12 },
+  { name: "Rainbow", multiplier: 10, weight: 3 },
+] as const;
+
 function pickRandom<T>(items: readonly T[]): T {
   const item = items[Math.floor(Math.random() * items.length)];
   if (!item) {
@@ -47,15 +58,29 @@ function pickRandom<T>(items: readonly T[]): T {
   return item;
 }
 
+function pickMutation(): (typeof MUTATIONS)[number] {
+  const totalWeight = MUTATIONS.reduce((sum, m) => sum + m.weight, 0);
+  let roll = Math.random() * totalWeight;
+  for (const mutation of MUTATIONS) {
+    if (roll < mutation.weight) {
+      return mutation;
+    }
+    roll -= mutation.weight;
+  }
+  return MUTATIONS[0];
+}
+
 function formatDollarsPerSecond(dps: number): string {
   if (dps >= 1_000_000_000) {
-    return `$${(dps / 1_000_000_000).toFixed(2)}B/s`;
+    return `${(dps / 1_000_000_000).toFixed(2)}B/s`;
   }
-  return `$${(dps / 1_000_000).toFixed(0)}M/s`;
+  return `${(dps / 1_000_000).toFixed(0)}M/s`;
 }
 
 async function postBrainrot(webhookUrl: string): Promise<void> {
   const brainrot: SecretBrainrot = pickRandom(SECRET_BRAINROTS);
+  const mutation = pickMutation();
+  const mutatedDps = Math.round(brainrot.dps * mutation.multiplier);
   const imageBuffer = await readFile(path.join(ASSETS_DIR, brainrot.file));
 
   const payloadJson = JSON.stringify({
@@ -64,9 +89,9 @@ async function postBrainrot(webhookUrl: string): Promise<void> {
       {
         author: { name: "Zenith — 1 pet found" },
         title: brainrot.name,
-        description: `💰 ${formatDollarsPerSecond(brainrot.dps)} · 🚀 Secret`,
+        description: `💰 ${formatDollarsPerSecond(mutatedDps)} · 🚀 ${mutation.name}`,
         color: 0xffd700,
-        image: { url: `attachment://${brainrot.file}` },
+        thumbnail: { url: `attachment://${brainrot.file}` },
         footer: { text: "Zenith • .gg/zenithfinder" },
         timestamp: new Date().toISOString(),
       },
@@ -93,7 +118,7 @@ async function postBrainrot(webhookUrl: string): Promise<void> {
   }
 
   logger.info(
-    { pet: brainrot.name, dps: brainrot.dps },
+    { pet: brainrot.name, mutation: mutation.name, dps: mutatedDps },
     "Posted secret brainrot pet to Discord webhook",
   );
 }
