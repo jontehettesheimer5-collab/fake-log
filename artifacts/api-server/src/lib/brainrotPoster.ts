@@ -15,26 +15,26 @@ const ASSETS_DIR = path.join(
 // Secret-tier brainrots from Steal a Brainrot, with their real in-game
 // income (visible in-game as "$/s") sourced from public game guides.
 const SECRET_BRAINROTS = [
-  { name: "Hydra Dragon Cannelloni", dps: 350_000_000, file: "hydra-dragon-cannelloni.webp" },
-  { name: "Headless Horseman", dps: 325_000_000, file: "headless-horseman.webp" },
-  { name: "Dragon Gingerini", dps: 300_000_000, file: "dragon-gingerini.webp" },
-  { name: "Dragon Cannelloni", dps: 250_000_000, file: "dragon-cannelloni.webp" },
-  { name: "La Supreme Combinasion", dps: 200_000_000, file: "la-supreme-combinasion.webp" },
-  { name: "Cerberus", dps: 175_000_000, file: "cerberus.webp" },
-  { name: "Popcuru and Fizzuru", dps: 170_000_000, file: "popcuru-and-fizzuru.webp" },
-  { name: "Capitano Moby", dps: 160_000_000, file: "capitano-moby.webp" },
-  { name: "Cooki and Milki", dps: 155_000_000, file: "cooki-and-milki.webp" },
-  { name: "Burguro and Fryuro", dps: 150_000_000, file: "burguro-and-fryuro.webp" },
-  { name: "Ketupat Bros", dps: 145_000_000, file: "ketupat-bros.webp" },
-  { name: "Reinito Sleighito", dps: 140_000_000, file: "reinito-sleighito.webp" },
-  { name: "La Secret Combinasion", dps: 125_000_000, file: "la-secret-combinasion.webp" },
-  { name: "Fragrama and Chocrama", dps: 100_000_000, file: "fragrama-and-chocrama.webp" },
-  { name: "La Casa Boo", dps: 100_000_000, file: "la-casa-boo.webp" },
-  { name: "Spooky and Pumpky", dps: 80_000_000, file: "spooky-and-pumpky.webp" },
-  { name: "Los Spaghettis", dps: 70_000_000, file: "los-spaghettis.webp" },
-  { name: "Spaghetti Tualetti", dps: 60_000_000, file: "spaghetti-tualetti.webp" },
-  { name: "Garama and Madundung", dps: 50_000_000, file: "garama-and-madundung.webp" },
-  { name: "Los Primos", dps: 31_000_000, file: "los-primos.webp" },
+  { name: "Hydra Dragon Cannelloni", dps: 350_000_000, file: "hydra-dragon-cannelloni.png" },
+  { name: "Headless Horseman", dps: 325_000_000, file: "headless-horseman.png" },
+  { name: "Dragon Gingerini", dps: 300_000_000, file: "dragon-gingerini.png" },
+  { name: "Dragon Cannelloni", dps: 250_000_000, file: "dragon-cannelloni.png" },
+  { name: "La Supreme Combinasion", dps: 200_000_000, file: "la-supreme-combinasion.png" },
+  { name: "Cerberus", dps: 175_000_000, file: "cerberus.png" },
+  { name: "Popcuru and Fizzuru", dps: 170_000_000, file: "popcuru-and-fizzuru.png" },
+  { name: "Capitano Moby", dps: 160_000_000, file: "capitano-moby.png" },
+  { name: "Cooki and Milki", dps: 155_000_000, file: "cooki-and-milki.png" },
+  { name: "Burguro and Fryuro", dps: 150_000_000, file: "burguro-and-fryuro.png" },
+  { name: "Ketupat Bros", dps: 145_000_000, file: "ketupat-bros.png" },
+  { name: "Reinito Sleighito", dps: 140_000_000, file: "reinito-sleighito.png" },
+  { name: "La Secret Combinasion", dps: 125_000_000, file: "la-secret-combinasion.png" },
+  { name: "Fragrama and Chocrama", dps: 100_000_000, file: "fragrama-and-chocrama.png" },
+  { name: "La Casa Boo", dps: 100_000_000, file: "la-casa-boo.png" },
+  { name: "Spooky and Pumpky", dps: 80_000_000, file: "spooky-and-pumpky.png" },
+  { name: "Los Spaghettis", dps: 70_000_000, file: "los-spaghettis.png" },
+  { name: "Spaghetti Tualetti", dps: 60_000_000, file: "spaghetti-tualetti.png" },
+  { name: "Garama and Madundung", dps: 50_000_000, file: "garama-and-madundung.png" },
+  { name: "Los Primos", dps: 31_000_000, file: "los-primos.png" },
 ] as const;
 
 type SecretBrainrot = (typeof SECRET_BRAINROTS)[number];
@@ -56,7 +56,6 @@ const MUTATIONS = [
   { name: "Rainbow", multiplier: 10, weight: 5 },
   { name: "Divine", multiplier: 10, weight: 4 },
   { name: "Cyber", multiplier: 11, weight: 3 },
-  { name: "1 Year", multiplier: 11.5, weight: 2 },
   { name: "Phantom", multiplier: 12, weight: 1 },
 ] as const;
 
@@ -108,11 +107,19 @@ async function postBrainrot(webhookUrl: string): Promise<void> {
     ],
   });
 
+  const extension = path.extname(brainrot.file).slice(1).toLowerCase();
+  const contentType =
+    extension === "jpg" || extension === "jpeg"
+      ? "image/jpeg"
+      : extension === "png"
+        ? "image/png"
+        : "image/webp";
+
   const form = new FormData();
   form.append("payload_json", payloadJson);
   form.append(
     "files[0]",
-    new Blob([imageBuffer], { type: "image/webp" }),
+    new Blob([imageBuffer], { type: contentType }),
     brainrot.file,
   );
 
