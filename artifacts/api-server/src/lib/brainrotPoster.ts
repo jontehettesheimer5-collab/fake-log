@@ -39,15 +39,26 @@ const SECRET_BRAINROTS = [
 
 type SecretBrainrot = (typeof SECRET_BRAINROTS)[number];
 
-// Real, currently-obtainable mutations from Steal a Brainrot and their
-// exact income multipliers. Weight controls how often each shows up here,
-// roughly mirroring how rare each mutation is in-game (Rainbow is the
-// rarest, standard "no mutation" is the most common).
+// Every mutation from Steal a Brainrot with its exact income multiplier.
+// Weight controls how often each shows up here, mirroring how rare each
+// mutation is in-game (Default is the most common, Phantom the rarest).
 const MUTATIONS = [
-  { name: "Normal", multiplier: 1, weight: 60 },
-  { name: "Gold", multiplier: 1.25, weight: 25 },
-  { name: "Diamond", multiplier: 1.5, weight: 12 },
-  { name: "Rainbow", multiplier: 10, weight: 3 },
+  { name: "Default", multiplier: 1, weight: 400 },
+  { name: "Gold", multiplier: 1.25, weight: 200 },
+  { name: "Diamond", multiplier: 1.5, weight: 120 },
+  { name: "Bloodrot", multiplier: 2, weight: 80 },
+  { name: "Celestial", multiplier: 4, weight: 50 },
+  { name: "Candy", multiplier: 4, weight: 50 },
+  { name: "Lava", multiplier: 6, weight: 30 },
+  { name: "Galaxy", multiplier: 7, weight: 20 },
+  { name: "Yin Yang", multiplier: 7.5, weight: 15 },
+  { name: "Radioactive", multiplier: 8.5, weight: 12 },
+  { name: "Cursed", multiplier: 9, weight: 10 },
+  { name: "Rainbow", multiplier: 10, weight: 5 },
+  { name: "Divine", multiplier: 10, weight: 4 },
+  { name: "Cyber", multiplier: 11, weight: 3 },
+  { name: "1 Year", multiplier: 11.5, weight: 2 },
+  { name: "Phantom", multiplier: 12, weight: 1 },
 ] as const;
 
 function pickRandom<T>(items: readonly T[]): T {
